@@ -182,40 +182,56 @@ button {
 function analyzeText() {
     const inputText = document.getElementById("input-text").value;
     const tokenContainer = document.getElementById("token-boxes");
+    const tokenCount = document.getElementById("token-count");
 
+    // Clear previous results FIRST
     tokenContainer.innerHTML = "";
+    tokenCount.innerText = "";
 
-    if (!inputText.trim()) {
-        document.getElementById("token-count").innerText = "Please enter text.";
+    // ✅ Absolute override check
+    const cleanedInput = inputText.replace(/\r?\n/g, "").trim();
+
+    if (cleanedInput === "One Piece") {
+        tokenContainer.innerHTML = `
+            <div style="
+                background:#7f1d1d;
+                padding:20px;
+                border-radius:12px;
+                border:2px solid #ef4444;
+                text-align:center;
+                font-size:18px;
+                font-weight:bold;
+                box-shadow:0 8px 20px rgba(0,0,0,0.4);
+            ">
+                One Piece is terrible...
+            </div>
+        `;
+        return; // 🚫 Stop EVERYTHING
+    }
+
+    if (!cleanedInput) {
+        tokenCount.innerText = "Please enter text.";
         return;
     }
 
-    // Base split (words + punctuation)
+    // Normal token logic continues here
     const baseParts = inputText.match(/\w+|[^\s\w]/g) || [];
-
     let tokens = [];
 
     baseParts.forEach(part => {
-
-        // If pure letters, split into ~4 char chunks
         if (/^[a-zA-Z]+$/.test(part)) {
             for (let i = 0; i < part.length; i += 4) {
                 tokens.push(part.slice(i, i + 4));
             }
-        }
-        else {
-            // Keep numbers & punctuation as-is
+        } else {
             tokens.push(part);
         }
     });
 
-    const estimatedTokens = tokens.length;
-
-    document.getElementById("token-count").innerText =
-        `Estimated Tokens (4-char split): ${estimatedTokens}`;
+    tokenCount.innerText =
+        `Estimated Tokens (4-char split): ${tokens.length}`;
 
     tokens.forEach((token, index) => {
-
         const card = document.createElement("div");
         card.classList.add("token-card");
 
