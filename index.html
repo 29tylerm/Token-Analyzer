@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Token Analyzer</title>
+
+<style>
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: linear-gradient(135deg, #1f2937, #111827);
+    color: #f9fafb;
+    display: flex;
+    justify-content: center;
+    padding: 40px 20px;
+}
+
+.container {
+    background: #1f2937;
+    padding: 30px;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 900px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+}
+
+h1 {
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+p {
+    color: #d1d5db;
+    font-size: 14px;
+}
+
+textarea {
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    border: none;
+    resize: vertical;
+    min-height: 120px;
+    margin-top: 10px;
+    font-size: 14px;
+}
+
+.button-group {
+    margin-top: 15px;
+    display: flex;
+    gap: 10px;
+}
+
+button {
+    flex: 1;
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.2s ease;
+}
+
+.analyze-btn {
+    background: #3b82f6;
+    color: white;
+}
+
+.analyze-btn:hover {
+    background: #2563eb;
+}
+
+.clear-btn {
+    background: #ef4444;
+    color: white;
+}
+
+.clear-btn:hover {
+    background: #dc2626;
+}
+
+.results {
+    margin-top: 25px;
+}
+
+.token-count {
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 15px;
+}
+
+.token-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
+}
+
+.token-card {
+    background: #2d3748;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 13px;
+    transition: 0.2s ease;
+    border: 1px solid #374151;
+}
+
+.token-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 18px rgba(0,0,0,0.4);
+}
+
+.token-index {
+    font-size: 11px;
+    opacity: 0.6;
+}
+
+.token-text {
+    font-size: 16px;
+    font-weight: bold;
+    margin: 6px 0;
+    word-break: break-word;
+}
+
+.token-meta {
+    font-size: 11px;
+    opacity: 0.75;
+}
+
+/* Type Indicators */
+.word-token {
+    border-left: 5px solid #10b981;
+}
+
+.number-token {
+    border-left: 5px solid #3b82f6;
+}
+
+.punctuation-token {
+    border-left: 5px solid #ef4444;
+}
+
+.footer-section {
+    margin-top: 35px;
+    border-top: 1px solid #374151;
+    padding-top: 20px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>Token Analyzer</h1>
+
+    <p>
+        Tokens are individual units of text (words, numbers, punctuation, etc.).
+        This tool estimates tokens using ~4 characters per token and also shows a basic split.
+    </p>
+
+    <textarea id="input-text" placeholder="Enter your text here..."></textarea>
+
+    <div class="button-group">
+        <button class="analyze-btn" onclick="analyzeText()">Analyze</button>
+        <button class="clear-btn" onclick="clearResults()">Clear Results</button>
+    </div>
+
+    <div class="results">
+        <div class="token-count" id="token-count"></div>
+        <div class="token-grid" id="token-boxes"></div>
+    </div>
+
+    <div class="footer-section">
+        <h3>Token Embeddings & Vectors</h3>
+        <button class="analyze-btn" onclick="explainEmbeddings()">Learn More</button>
+        <div id="explanation" style="margin-top:10px;"></div>
+    </div>
+</div>
+
+<script>
+
+function analyzeText() {
+    const inputText = document.getElementById("input-text").value;
+    const tokenContainer = document.getElementById("token-boxes");
+
+    tokenContainer.innerHTML = "";
+
+    if (!inputText.trim()) {
+        document.getElementById("token-count").innerText = "Please enter text.";
+        return;
+    }
+
+    // Base split (words + punctuation)
+    const baseParts = inputText.match(/\w+|[^\s\w]/g) || [];
+
+    let tokens = [];
+
+    baseParts.forEach(part => {
+
+        // If pure letters, split into ~4 char chunks
+        if (/^[a-zA-Z]+$/.test(part)) {
+            for (let i = 0; i < part.length; i += 4) {
+                tokens.push(part.slice(i, i + 4));
+            }
+        }
+        else {
+            // Keep numbers & punctuation as-is
+            tokens.push(part);
+        }
+    });
+
+    const estimatedTokens = tokens.length;
+
+    document.getElementById("token-count").innerText =
+        `Estimated Tokens (4-char split): ${estimatedTokens}`;
+
+    tokens.forEach((token, index) => {
+
+        const card = document.createElement("div");
+        card.classList.add("token-card");
+
+        let tokenType = "";
+
+        if (/^[0-9]+$/.test(token)) {
+            tokenType = "Number";
+            card.classList.add("number-token");
+        } 
+        else if (/^[a-zA-Z]+$/.test(token)) {
+            tokenType = "Word Chunk";
+            card.classList.add("word-token");
+        } 
+        else {
+            tokenType = "Punctuation";
+            card.classList.add("punctuation-token");
+        }
+
+        card.innerHTML = `
+            <div class="token-index">Token #${index + 1}</div>
+            <div class="token-text">${token}</div>
+            <div class="token-meta">
+                Type: ${tokenType}<br>
+                Length: ${token.length}
+            </div>
+        `;
+
+        tokenContainer.appendChild(card);
+    });
+}
+
+
+function clearResults() {
+    document.getElementById("input-text").value = "";
+    document.getElementById("token-count").innerText = "";
+    document.getElementById("token-boxes").innerHTML = "";
+    document.getElementById("explanation").innerHTML = "";
+}
+
+function explainEmbeddings() {
+    const explanationDiv = document.getElementById("explanation");
+
+    explanationDiv.innerHTML = `
+        <div style="background:#111827; padding:15px; border-radius:10px; border:1px solid #374151;">
+
+            <h4 style="margin-top:0;">What Are Tokens?</h4>
+            <p>
+                Large language models (like GPT) do not read full words.
+                Instead, they break text into smaller pieces called <strong>tokens</strong>.
+            </p>
+
+            <p>
+                A token can be:
+            </p>
+            <ul>
+                <li>A whole word → <code>cat</code></li>
+                <li>Part of a word → <code>amaz</code> + <code>ing</code></li>
+                <li>A number → <code>2024</code></li>
+                <li>Punctuation → <code>!</code></li>
+                <li>Even a space (in some tokenizers)</li>
+            </ul>
+
+            <hr style="border:0; border-top:1px solid #374151; margin:15px 0;">
+
+            <h4>Realistic Example</h4>
+
+            <p><strong>Sentence:</strong></p>
+            <div style="background:#1f2937; padding:8px; border-radius:6px;">
+                I love programming!
+            </div>
+
+            <p><strong>Possible GPT-style token split:</strong></p>
+
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
+                <span style="background:#10b981; padding:4px 8px; border-radius:20px;">I</span>
+                <span style="background:#10b981; padding:4px 8px; border-radius:20px;"> love</span>
+                <span style="background:#10b981; padding:4px 8px; border-radius:20px;"> program</span>
+                <span style="background:#10b981; padding:4px 8px; border-radius:20px;">ming</span>
+                <span style="background:#ef4444; padding:4px 8px; border-radius:20px;">!</span>
+            </div>
+
+            <p style="margin-top:10px;">
+                Notice how:
+            </p>
+            <ul>
+                <li>"programming" may be split into <code>program</code> + <code>ming</code></li>
+                <li>Spaces are often attached to the next word (<code> love</code>)</li>
+                <li>Punctuation becomes its own token</li>
+            </ul>
+
+            <hr style="border:0; border-top:1px solid #374151; margin:15px 0;">
+
+            <h4>Why Tokens Matter</h4>
+            <p>
+                Models have token limits. For example:
+            </p>
+            <ul>
+                <li>Short text → fewer tokens → cheaper & faster</li>
+                <li>Long text → more tokens → more processing cost</li>
+            </ul>
+
+            <p>
+                Rough rule of thumb:
+            </p>
+            <div style="background:#1f2937; padding:8px; border-radius:6px;">
+                1 token ≈ 4 characters of English text
+            </div>
+
+            <p style="margin-top:10px;">
+                This is why this tool estimates tokens using character length.
+            </p>
+
+        </div>
+    `;
+}
+
+
+</script>
+
+</body>
+</html>
